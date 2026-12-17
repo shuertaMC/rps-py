@@ -84,9 +84,12 @@ def test_validation_happens_before_lookup(client: TestClient) -> None:
 
 def test_duplicate_move_422(client: TestClient) -> None:
     gid = _create(client)
-    assert client.post(
-        f"/games/{gid}/moves", json={"player": 1, "choice": "rock"}
-    ).status_code == 200
+    assert (
+        client.post(
+            f"/games/{gid}/moves", json={"player": 1, "choice": "rock"}
+        ).status_code
+        == 200
+    )
     resp = client.post(f"/games/{gid}/moves", json={"player": 1, "choice": "paper"})
     assert resp.status_code == 422
     assert resp.json() == {"detail": "Player 1 has already made a move"}
@@ -148,7 +151,7 @@ def test_games_json_format(client: TestClient, storage: Path) -> None:
     raw = storage.read_text()
     data = json.loads(raw)
     assert raw == json.dumps(data, indent=4)
-    assert list(data)[0] == gid
+    assert next(iter(data)) == gid
     assert set(data) == {gid, created["id"], final["id"]}
     assert data[gid]["status"] == "complete"
     assert list(data[gid]) == [
