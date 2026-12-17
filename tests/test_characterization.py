@@ -9,20 +9,22 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from rps.api.deps import get_settings
+from rps.main import create_app
+
 
 @pytest.fixture
-def storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    import app.service as service
-
+def storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "data" / "games.json"
-    monkeypatch.setattr(service, "_STORAGE_PATH", path)
-    return path
+    monkeypatch.setenv("RPS_DATA_PATH", str(path))
+    get_settings.cache_clear()
+    yield path
+    get_settings.cache_clear()
 
 
 @pytest.fixture
 def client(storage: Path) -> Iterator[TestClient]:
-    from main import app
-
+    app = create_app()
     with TestClient(app, raise_server_exceptions=False) as c:
         yield c
 
@@ -32,12 +34,6 @@ def _create(client: TestClient) -> str:
     assert resp.status_code == 201
     game_id: str = resp.json()["id"]
     return game_id
-
-
-def _move(client: TestClient, game_id: str, player: int, choice: str) -> object:
-    return client.post(
-        f"/games/{game_id}/moves", json={"player": player, "choice": choice}
-    )
 
 
 def test_create_game_shape(client: TestClient) -> None:
