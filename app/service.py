@@ -5,38 +5,44 @@ import os
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, TypeGuard, get_args
 
-from .models import Game
+from .models import Choice, Game, Winner
 
 _STORAGE_PATH = Path(__file__).parent.parent / "var" / "data" / "games.json"
 
-_VALID_CHOICES = {"rock", "paper", "scissors"}
+_VALID_CHOICES: frozenset[str] = frozenset(get_args(Choice))
 
-_BEATS: dict[str, set[str]] = {
+_BEATS: dict[Choice, set[Choice]] = {
     "rock": {"scissors"},
     "scissors": {"paper"},
     "paper": {"rock"},
 }
 
 
-def _load_games() -> dict[str, dict]:
+def _load_games() -> dict[str, dict[str, Any]]:
     if not _STORAGE_PATH.exists():
         return {}
     with open(_STORAGE_PATH) as f:
-        return json.load(f)
+        games: dict[str, dict[str, Any]] = json.load(f)
+        return games
 
 
-def _save_games(games: dict[str, dict]) -> None:
+def _save_games(games: dict[str, dict[str, Any]]) -> None:
     _STORAGE_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(_STORAGE_PATH, "w") as f:
         json.dump(games, f, indent=4)
 
 
-def _hydrate(data: dict) -> Game:
+def _hydrate(data: dict[str, Any]) -> Game:
     return Game(**data)
 
 
-def _determine_winner(p1: str, p2: str) -> str:
+def _is_choice(value: str) -> TypeGuard[Choice]:
+    return value in _VALID_CHOICES
+
+
+def _determine_winner(p1: Choice, p2: Choice) -> Winner:
     if p1 == p2:
         return "draw"
     return "player1" if p2 in _BEATS[p1] else "player2"
@@ -56,7 +62,7 @@ def create_game() -> Game:
 def make_move(game_id: str, player: int, choice: str) -> Game:
     if player not in (1, 2):
         raise ValueError("Player must be 1 or 2")
-    if choice not in _VALID_CHOICES:
+    if not _is_choice(choice):
         raise ValueError(f"Choice must be one of: {', '.join(sorted(_VALID_CHOICES))}")
 
     games = _load_games()
