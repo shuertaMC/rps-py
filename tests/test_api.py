@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from httpx import Response
 from fastapi.testclient import TestClient
 
 
@@ -14,7 +15,7 @@ def _new_game(client: TestClient) -> str:
     return game_id
 
 
-def _move(client: TestClient, game_id: str, player: int, choice: str):  # type: ignore[no-untyped-def]
+def _move(client: TestClient, game_id: str, player: int, choice: str) -> Response:
     return client.post(f"/games/{game_id}/moves", json={"player": player, "choice": choice})
 
 
