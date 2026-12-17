@@ -63,10 +63,12 @@ def make_move(path: Path, game_id: str, player: int, choice: Move) -> Game:
             if game.player1_move is not None:
                 raise ValueError("Player 1 has already made a move")
             game.player1_move = choice
-        case _:
+        case 2:
             if game.player2_move is not None:
                 raise ValueError("Player 2 has already made a move")
             game.player2_move = choice
+        case _:
+            raise ValueError("Player must be 1 or 2")
 
     if game.player1_move is not None and game.player2_move is not None:
         game.winner = _determine_winner(game.player1_move, game.player2_move)
