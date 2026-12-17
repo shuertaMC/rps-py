@@ -5,38 +5,52 @@ import os
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TypedDict, cast
 
-from .models import Game
+from .models import Choice, Game, Winner
+
+
+class GameRecord(TypedDict):
+    id: str
+    player1_move: Choice | None
+    player2_move: Choice | None
+    status: str
+    winner: Winner | None
+    created_at: str
 
 _STORAGE_PATH = Path(__file__).parent.parent / "var" / "data" / "games.json"
 
-_VALID_CHOICES = {"rock", "paper", "scissors"}
+_VALID_CHOICES: set[str] = {"rock", "paper", "scissors"}
 
-_BEATS: dict[str, set[str]] = {
+_BEATS: dict[Choice, set[Choice]] = {
     "rock": {"scissors"},
     "scissors": {"paper"},
     "paper": {"rock"},
 }
 
 
-def _load_games() -> dict[str, dict]:
+def _load_games() -> dict[str, GameRecord]:
     if not _STORAGE_PATH.exists():
         return {}
     with open(_STORAGE_PATH) as f:
-        return json.load(f)
+        return cast(dict[str, GameRecord], json.load(f))
 
 
-def _save_games(games: dict[str, dict]) -> None:
+def _save_games(games: dict[str, GameRecord]) -> None:
     _STORAGE_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(_STORAGE_PATH, "w") as f:
         json.dump(games, f, indent=4)
 
 
-def _hydrate(data: dict) -> Game:
-    return Game(**data)
+def _hydrate(data: GameRecord) -> Game:
+    return Game.model_validate(data)
 
 
-def _determine_winner(p1: str, p2: str) -> str:
+def _dump(game: Game) -> GameRecord:
+    return cast(GameRecord, game.model_dump())
+
+
+def _determine_winner(p1: Choice, p2: Choice) -> Winner:
     if p1 == p2:
         return "draw"
     return "player1" if p2 in _BEATS[p1] else "player2"
@@ -48,7 +62,7 @@ def create_game() -> Game:
         created_at=datetime.now(timezone.utc).isoformat(),
     )
     games = _load_games()
-    games[game.id] = game.model_dump()
+    games[game.id] = _dump(game)
     _save_games(games)
     return game
 
@@ -68,16 +82,20 @@ def make_move(game_id: str, player: int, choice: str) -> Game:
     if game.status == "complete":
         raise ValueError("Game is already complete")
 
-    move_field = f"player{player}_move"
-    if getattr(game, move_field) is not None:
+    move: Choice = cast(Choice, choice)
+    current = game.player1_move if player == 1 else game.player2_move
+    if current is not None:
         raise ValueError(f"Player {player} has already made a move")
 
-    setattr(game, move_field, choice)
+    if player == 1:
+        game.player1_move = move
+    else:
+        game.player2_move = move
 
     if game.player1_move is not None and game.player2_move is not None:
         game.winner = _determine_winner(game.player1_move, game.player2_move)
         game.status = "complete"
 
-    games[game_id] = game.model_dump()
+    games[game_id] = _dump(game)
     _save_games(games)
     return game
