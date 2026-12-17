@@ -21,3 +21,5 @@ Configuration via environment variables or `.env`:
     uv run pytest --cov
     uv run mypy src tests
     uv run ruff check .
+
+// uc39-edit-1
