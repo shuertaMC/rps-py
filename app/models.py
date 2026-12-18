@@ -1,3 +1,5 @@
+"""Pydantic models for the Rock-Paper-Scissors API: the persisted Game record and the MakeMoveRequest payload."""
+
 from __future__ import annotations
 
 from pydantic import BaseModel

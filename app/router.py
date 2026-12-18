@@ -1,3 +1,5 @@
+"""FastAPI router exposing POST /games and POST /games/{game_id}/moves, translating service errors into HTTP 404/422/500 responses."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
