@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from app import service
+from app.service import Move
 
 
 @pytest.mark.parametrize(
@@ -20,7 +21,7 @@ from app import service
         ("rock", "paper", "player2"),
     ],
 )
-def test_determine_winner(p1: str, p2: str, expected: str) -> None:
+def test_determine_winner(p1: Move, p2: Move, expected: str) -> None:
     assert service._determine_winner(p1, p2) == expected
 
 

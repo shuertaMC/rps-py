@@ -1,42 +1,42 @@
-from __future__ import annotations
-
 import json
-import os
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, Literal, cast
 
 from .models import Game
 
 _STORAGE_PATH = Path(__file__).parent.parent / "var" / "data" / "games.json"
 
-_VALID_CHOICES = {"rock", "paper", "scissors"}
+Move = Literal["rock", "paper", "scissors"]
 
-_BEATS: dict[str, set[str]] = {
+_VALID_CHOICES: frozenset[str] = frozenset({"rock", "paper", "scissors"})
+
+_BEATS: dict[Move, set[Move]] = {
     "rock": {"scissors"},
     "scissors": {"paper"},
     "paper": {"rock"},
 }
 
 
-def _load_games() -> dict[str, dict]:
+def _load_games() -> dict[str, dict[str, Any]]:
     if not _STORAGE_PATH.exists():
         return {}
     with open(_STORAGE_PATH) as f:
-        return json.load(f)
+        return cast(dict[str, dict[str, Any]], json.load(f))
 
 
-def _save_games(games: dict[str, dict]) -> None:
+def _save_games(games: dict[str, dict[str, Any]]) -> None:
     _STORAGE_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(_STORAGE_PATH, "w") as f:
         json.dump(games, f, indent=4)
 
 
-def _hydrate(data: dict) -> Game:
+def _hydrate(data: dict[str, Any]) -> Game:
     return Game(**data)
 
 
-def _determine_winner(p1: str, p2: str) -> str:
+def _determine_winner(p1: Move, p2: Move) -> str:
     if p1 == p2:
         return "draw"
     return "player1" if p2 in _BEATS[p1] else "player2"
@@ -45,7 +45,7 @@ def _determine_winner(p1: str, p2: str) -> str:
 def create_game() -> Game:
     game = Game(
         id=secrets.token_hex(8),
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
     )
     games = _load_games()
     games[game.id] = game.model_dump()
@@ -75,7 +75,9 @@ def make_move(game_id: str, player: int, choice: str) -> Game:
     setattr(game, move_field, choice)
 
     if game.player1_move is not None and game.player2_move is not None:
-        game.winner = _determine_winner(game.player1_move, game.player2_move)
+        game.winner = _determine_winner(
+            cast(Move, game.player1_move), cast(Move, game.player2_move)
+        )
         game.status = "complete"
 
     games[game_id] = game.model_dump()
