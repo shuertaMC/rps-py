@@ -1,3 +1,5 @@
+"""Game logic and persistence: creates games, validates and records moves, determines the winner, and stores all games in var/data/games.json."""
+
 from __future__ import annotations
 
 import json
