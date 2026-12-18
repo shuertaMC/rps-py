@@ -1,12 +1,13 @@
-from __future__ import annotations
-
 import json
-import os
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from .models import Game
+
+type GameRecord = dict[str, Any]
+type GameStore = dict[str, GameRecord]
 
 _STORAGE_PATH = Path(__file__).parent.parent / "var" / "data" / "games.json"
 
@@ -19,20 +20,21 @@ _BEATS: dict[str, set[str]] = {
 }
 
 
-def _load_games() -> dict[str, dict]:
+def _load_games() -> GameStore:
     if not _STORAGE_PATH.exists():
         return {}
     with open(_STORAGE_PATH) as f:
-        return json.load(f)
+        games: GameStore = json.load(f)
+        return games
 
 
-def _save_games(games: dict[str, dict]) -> None:
+def _save_games(games: GameStore) -> None:
     _STORAGE_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(_STORAGE_PATH, "w") as f:
         json.dump(games, f, indent=4)
 
 
-def _hydrate(data: dict) -> Game:
+def _hydrate(data: GameRecord) -> Game:
     return Game(**data)
 
 
@@ -45,7 +47,7 @@ def _determine_winner(p1: str, p2: str) -> str:
 def create_game() -> Game:
     game = Game(
         id=secrets.token_hex(8),
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
     )
     games = _load_games()
     games[game.id] = game.model_dump()
